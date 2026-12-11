@@ -16,6 +16,7 @@ def test_generated_slots_skip_mondays(sql):
     assert sql("select count(*) n from grooming_slots where slot_date='2026-11-23'")[0]["n"] == 0   # a Monday
 
 
+# Task 3(a) test: Verify that preview does not create a booking.
 def test_preview_writes_nothing(tools, sql):
     pv = tools.preview("book_grooming", PREVIEW_ARGS, "FAM_101", "MEM_A", "2026-11-15")
     assert pv["status"] == "PREVIEW" and "Rs 1,800" in pv["message"]
@@ -45,6 +46,7 @@ def test_slot_held_by_booking_unavailable(tools, db_path):
     assert pv["status"] == "SLOT_UNAVAILABLE"
 
 
+# Task 3(a) test: Repeating the same request must not create another booking.
 def test_booking_is_idempotent_per_request(tools, sql):
     args = dict(PREVIEW_ARGS, request_id="req-1")
     first = run(tools, "book_grooming", args)

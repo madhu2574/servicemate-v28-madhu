@@ -381,6 +381,7 @@ class ServiceMateAgent:
             if answer == "no":
                 state.pending_action = None
                 return finish("Understood—I have cancelled that pending action. No changes were made.", ["confirmation_denied"])
+            # Task 3(a): Execute the stored preview arguments rather than asking the model to reconstruct the confirmed request.
             action = state.pending_action
             t0 = time.perf_counter()
             tool_res = self.tools.execute(action["tool_name"], action["args"], account_id, member_id, session_id, session_date)

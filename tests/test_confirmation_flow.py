@@ -37,6 +37,7 @@ def test_long_yes_phrase_accepted(agent, say, sql):
     assert len(new_bookings(sql)) == 1
 
 
+# Task 3(a) test: Rejecting confirmation must leave the booking state unchanged.
 def test_decline_changes_nothing(agent, say, sql):
     agent.script.add(book_decision())
     say("Book a Full Groom for Bruno in SLOT_01")
