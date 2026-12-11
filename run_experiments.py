@@ -99,6 +99,7 @@ def read_log_since(log_path: str, offset: int, test_case_id: str) -> List[Dict[s
     return rows
 
 
+# Task 3(c): Aggregate logged calls, token counts and latency to compare orchestration cost.
 def case_usage(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     llm = [r for r in rows if r["event_type"] == "llm_call"]
     ok = [r for r in llm if r["payload"]["status"] == "SUCCESS"]
@@ -139,9 +140,11 @@ def run_case(tc: Dict[str, Any], label: str, repeat: int, agent_kwargs: Dict[str
 
     keyword = tc["expected_keyword"].lower()
     checked = replies if tc.get("keyword_scope") == "any" else replies[-1:]
+    # Task 3(c): Match the expected keyword in the configured reply scope; this is a proxy for response correctness.
     keyword_ok = any(keyword in r.lower() for r in checked)
     # Task 3(c,d) - Check actual database outcomes as well as response keywords.
     db_failures = check_expected_db(db_path, tc.get("expected_db"))
+    # Task 3(c): A case passes only if its keyword check and all configured database assertions pass.
     record = {
         "case_id": tc["id"], "category": tc["category"], "label": label, "repeat": repeat,
         "passed": keyword_ok and not db_failures, "keyword_ok": keyword_ok, "db_ok": not db_failures,

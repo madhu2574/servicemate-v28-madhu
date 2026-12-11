@@ -87,6 +87,7 @@ def test_other_slot_is_new_request(agent, say, sql):
     assert out["state"].pending_action["args"]["slot_id"] == "SLOT_03" and not new_bookings(sql)
 
 
+# Task 3(b) test: Exercise the retry path when the requested slot is unavailable.
 def test_taken_slot_retries(agent, say):
     agent.script.add(book_decision(slot="SLOT_04"), book_decision(slot="SLOT_03"))             # SLOT_04 is booked
     out = say("Book Bruno a Full Groom on 2026-11-20")

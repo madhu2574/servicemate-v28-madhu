@@ -463,6 +463,7 @@ class ServiceMateAgent:
 
         for step in range(max_steps):
             step_prompt = assembled_prompt
+            # Task 3(b): Supply observations from earlier tool calls to the next model decision within this turn.
             if scratchpad:
                 step_prompt += "\n\n[REACT_OBSERVATIONS]\n" + "\n".join(scratchpad)
 
@@ -545,6 +546,7 @@ class ServiceMateAgent:
             # Task 3(b) - Feed read-only tool observations into subsequent reasoning steps.
             # Execute read-only tools inside ReAct loop
             if decision.tool_to_call in {"check_slots", "get_pet_and_bookings"}:
+                # Task 3(b): Reuse collected slots while allowing explicit tool arguments to override them.
                 merged_args = {**state.slots, **decision.tool_args.model_dump(exclude_none=True)}
                 t0 = time.perf_counter()
                 obs = self.tools.execute(
@@ -557,6 +559,7 @@ class ServiceMateAgent:
                 )
                 self._log_tool(state, decision.tool_to_call, merged_args, obs, t0, test_case_id)
                 scratchpad.append(f"Tool '{decision.tool_to_call}' returned: {json.dumps(obs)}")
+                # Task 3(c): The baseline returns the lookup result without another reasoning step.
                 if self.mode == "linear_baseline":
                     final_reply = obs.get("message", decision.customer_reply)
                     break
@@ -566,6 +569,7 @@ class ServiceMateAgent:
             final_reply = decision.customer_reply
             break
 
+        # Task 3(b): If the bounded loop ends without a reply, ask for clarification rather than claiming completion.
         if not final_reply:
             final_reply = "I checked your request, but need a bit more detail to proceed. How would you like to continue?"
 
