@@ -74,6 +74,8 @@ class MemoryManager:
         cur.execute("SELECT * FROM conversation_sessions WHERE session_id = ?", (session_id,))
         row = cur.fetchone()
         if row:
+            # Task 3(d): Restore serialized state and history using the existing session ID.
+            # This lookup assumes the caller supplies the correct session ID; it does not verify member ownership here.
             state = ConversationState.from_json(row["state_json"])
             history = json.loads(row["history_json"])
             summary = row["summary_text"] or ""

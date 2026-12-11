@@ -105,6 +105,7 @@ def test_check_slots_hides_held_slots(tools):
     assert {s["slot_id"] for s in slots} == {"SLOT_01", "SLOT_03"}
 
 
+# Task 3(d) test: Check that a storage exception is surfaced as an error.
 def test_storage_failure_reported(tools, monkeypatch):
     import src.tools as t
     def boom(*a, **k): raise sqlite3.OperationalError("database is locked")

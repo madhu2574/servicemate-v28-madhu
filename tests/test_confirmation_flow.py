@@ -59,6 +59,7 @@ def test_rules_run_before_asking(agent, say, sql):
     assert "vaccination expired" in out["reply"] and out["state"].pending_action is None and not new_bookings(sql)
 
 
+# Task 3(d) test: Reject a model-generated success claim when no change was executed.
 def test_false_success_text_blocked(agent, say, sql):
     agent.script.add(decision(intent="book_grooming", pet_name="Bruno", customer_reply="Confirmed booking BK_ABC123 for Bruno on 2026-11-20."))
     out = say("Book Bruno")

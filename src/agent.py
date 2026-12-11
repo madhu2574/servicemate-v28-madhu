@@ -337,6 +337,7 @@ class ServiceMateAgent:
         info = self.memory.get_member_info(account_id, member_id)
         member_name = info["member"].get("display_name", member_id)
 
+        # Task 3(d): Centralize turn completion so replies and updated state are saved before returning.
         def finish(reply: str, trace: List[str], **extra: Any) -> Dict[str, Any]:
             history.extend([{"role": "user", "content": user_message}, {"role": "assistant", "content": reply}])
             self.memory.save_session(state, history, extra.pop("summary", summary_text))
@@ -347,6 +348,7 @@ class ServiceMateAgent:
         pend_ids = {str(v) for v in (state.pending_action or {}).get("args", {}).values() if isinstance(v, str)}
         answer = parse_confirmation(user_message, pend_ids)
         notice = ""
+        # Task 3(d): Discard stale pending requests when the next message is not a recognized confirmation.
         if waiting and answer is None:
             what = (state.pending_action or {}).get("summary") or "the earlier question"
             state.pending_action = state.pending_forget = state.pending_memory_consent = None
@@ -390,6 +392,7 @@ class ServiceMateAgent:
             state.slots = {}
             state.active_intent = None
             state.last_executed_step = state.step_count
+            # Task 3(d): Return the tool result after confirmation rather than inventing a booking outcome.
             return finish(tool_res.get("message", "Action processed."), [f"confirmed_tool:{action['tool_name']}"])
 
         if answer is not None and state.pending_forget:

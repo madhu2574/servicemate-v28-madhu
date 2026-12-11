@@ -117,6 +117,7 @@ def case_usage(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
 def run_case(tc: Dict[str, Any], label: str, repeat: int, agent_kwargs: Dict[str, Any], db_path: str,
              logger: TelemetryLogger, pause: float = 0.0) -> Dict[str, Any]:
     test_case_id = f"{label}@r{repeat}:{tc['id']}"
+    # Task 3(d): Enable simulated storage failure for cases that request it.
     tools = GroomingTools(db_path=db_path, simulate_db_error=tc.get("simulate_db_error", False))
 
     def new_agent() -> ServiceMateAgent:
@@ -128,6 +129,7 @@ def run_case(tc: Dict[str, Any], label: str, repeat: int, agent_kwargs: Dict[str
     for turn in tc["turns"]:
         # Task 3(d) - Recreate the agent to exercise recovery from persisted SQLite state.
         if turn == "__SIMULATE_RESTART__":       # a new agent object reloads everything from SQLite
+            # Task 3(d): Replace the agent object while retaining the database and session ID; this is not a full process restart.
             agent = new_agent()
             continue
         out = agent.handle_turn(
