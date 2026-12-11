@@ -65,6 +65,7 @@ class MemoryManager:
         self.db_path = db_path
 
     # --- External Conversation State & Session Persistence (Task 3d & 4a) ---
+    # Task 3(d) - Reload persisted conversation state and pending actions for restart recovery.
     def load_or_create_session(
         self, session_id: str, account_id: str, member_id: str, session_date: str
     ) -> Tuple[ConversationState, List[Dict[str, str]], str]:
@@ -96,6 +97,7 @@ class MemoryManager:
         conn.close()
         return state, [], ""
 
+    # Task 3(d) - Persist state, history and summary in SQLite for subsequent turns.
     def save_session(
         self, state: ConversationState, history: List[Dict[str, str]], summary_text: str = ""
     ) -> None:
@@ -146,6 +148,7 @@ class MemoryManager:
         return combined, updated_summary, len(older)
 
     # --- Long-Term Memory + Variant V28 Shared/Private Isolation (Task 4c, 4d, 6) ---
+    # Task 6 - Retrieve household facts and shared pets alongside the selected member record.
     def get_member_info(self, account_id: str, member_id: str) -> Dict[str, Any]:
         conn = get_connection(self.db_path)
         cur = conn.cursor()
@@ -168,6 +171,7 @@ class MemoryManager:
             "shared_pets": pets,
         }
 
+    # Task 6 - Filter memory by account and scope: shared facts plus this member's private facts.
     def retrieve_ltm(
         self,
         account_id: str,

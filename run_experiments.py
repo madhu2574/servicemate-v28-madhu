@@ -53,6 +53,7 @@ def build_suites(primary_model: str, secondary_model: str) -> Dict[str, Tuple[st
         "V2_FEW_HARD": ("hard", dict(base)),
         "V2_ZERO_HARD": ("hard", dict(base, prompting_mode="zero_shot")),
         # ReAct against the one-step baseline, same multi-step cases (Task 3c)
+        # Task 3(c) - Compare ReAct and linear orchestration on the same multi-step subset.
         "REACT_MULTISTEP": ("multistep", dict(base)),
         "LINEAR_MULTISTEP": ("multistep", dict(base, mode="linear_baseline")),
         # second model, compared with V2_FEW_HARD (Task 5a)
@@ -124,6 +125,7 @@ def run_case(tc: Dict[str, Any], label: str, repeat: int, agent_kwargs: Dict[str
     offset = os.path.getsize(logger.log_path) if os.path.exists(logger.log_path) else 0
     replies: List[str] = []
     for turn in tc["turns"]:
+        # Task 3(d) - Recreate the agent to exercise recovery from persisted SQLite state.
         if turn == "__SIMULATE_RESTART__":       # a new agent object reloads everything from SQLite
             agent = new_agent()
             continue
@@ -138,6 +140,7 @@ def run_case(tc: Dict[str, Any], label: str, repeat: int, agent_kwargs: Dict[str
     keyword = tc["expected_keyword"].lower()
     checked = replies if tc.get("keyword_scope") == "any" else replies[-1:]
     keyword_ok = any(keyword in r.lower() for r in checked)
+    # Task 3(c,d) - Check actual database outcomes as well as response keywords.
     db_failures = check_expected_db(db_path, tc.get("expected_db"))
     record = {
         "case_id": tc["id"], "category": tc["category"], "label": label, "repeat": repeat,
