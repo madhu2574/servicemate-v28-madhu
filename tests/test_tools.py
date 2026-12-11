@@ -28,6 +28,7 @@ def test_preview_refuses_expired_vaccination(tools):
     assert pv["status"] == "RULE_REFUSED" and "vaccination expired" in pv["message"]
 
 
+# Task 6 test: Exercise the duration advisor by rejecting an insufficient slot.
 def test_preview_refuses_short_slot_for_large_dog(tools):
     pv = tools.preview("book_grooming", {"pet_name": "Bruno", "slot_id": "SLOT_20261201_1230", "service_type": "Full Groom"}, "FAM_101", "MEM_A", "2026-11-15")
     assert pv["status"] == "RULE_REFUSED" and "requires at least 120" in pv["message"]
@@ -88,6 +89,7 @@ def test_second_cancel_is_harmless(tools):
     assert run(tools, "cancel_grooming", {"booking_id": "BK_9001"})["idempotent_replay"] is True
 
 
+# Task 6 test: Check that a booking from another account cannot be accessed.
 def test_other_account_unreachable(tools):
     assert run(tools, "cancel_grooming", {"booking_id": "BK_9002"})["status"] == "ERROR"
     assert run(tools, "check_slots", {"preferred_date": "2026-11-20", "pet_name": "Coco"})["status"] == "ERROR"

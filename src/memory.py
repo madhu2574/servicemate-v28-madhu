@@ -155,6 +155,7 @@ class MemoryManager:
         conn = get_connection(self.db_path)
         cur = conn.cursor()
         cur.execute("SELECT * FROM family_accounts WHERE account_id = ?", (account_id,))
+        # Task 6: Retrieve household details separately from the member record.
         acc = cur.fetchone()
         cur.execute(
             "SELECT * FROM family_members WHERE account_id = ? AND member_id = ?",
@@ -194,6 +195,7 @@ class MemoryManager:
             """,
             (account_id, member_id),
         )
+        # Task 6: Only rows passing the account/member visibility filter are available for subsequent ranking.
         rows = [dict(r) for r in cur.fetchall()]
         conn.close()
 

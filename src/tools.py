@@ -28,10 +28,12 @@ def date_problem(date_str: Optional[str], session_date: Optional[str]) -> Option
 # Task 6 Own Improvement: Automated Breed/Weight Grooming Duration & Coat Advisor
 # Task 6 - Own improvement: derive slot duration from size/service and suggest coat-specific add-ons.
 def recommend_grooming_requirements(size_category: str, coat_type: str, service_type: str) -> Dict[str, Any]:
+    # Task 6: Large pets or longer services require two hours; other combinations normally require one hour.
     required_mins = 120 if (size_category == "Large" or service_type in {"Full Groom", "De-shedding"}) else 60
     if service_type == "Express Nail Trim" and size_category != "Large":
         required_mins = 60
 
+    # Task 6: Choose coat-specific add-ons independently of the duration rule.
     recommended_addon = "None"
     if coat_type == "Double-Coat":
         recommended_addon = "Undercoat De-shedding Brush-out"
@@ -148,6 +150,7 @@ class GroomingTools:
             return {"status": "RULE_REFUSED", "message": (
                 f"Slot {slot_id} is only {slot['duration_mins']} mins, but {pet['name']} ({pet['size_category']}) "
                 f"requires at least {advice['required_duration_mins']} mins for {service_type}.")}, {}
+        # Task 6: Preserve an explicitly supplied add-on; otherwise use the coat advisor recommendation.
         addon = args.get("addon_notes") or advice["recommended_addon"]
         summary = (f"Book {service_type} for {pet['name']} on {slot['slot_date']} at {slot['start_time']} with {slot['groomer_name']} "
                    f"(slot {slot_id}, {slot['duration_mins']} mins). Price: Rs {SERVICE_PRICES[service_type]:,}. Add-on: {addon}.")
