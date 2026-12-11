@@ -273,6 +273,7 @@ class ServiceMateAgent:
     def _log_tool(self, state: ConversationState, name: str, args: Dict[str, Any], result: Dict[str, Any], t0: float, test_case_id: Optional[str]) -> None:
         self.logger.log_tool_call(state.session_id, state.account_id, state.member_id, name, args, result, (time.perf_counter() - t0) * 1000, test_case_id)
 
+    # Task 3(a) - Check required arguments, preview the change and stage it for user confirmation.
     def _stage_change(self, tool: str, decision: AgentTurnOutput, state: ConversationState, session_date: str,
                       test_case_id: Optional[str]) -> Dict[str, Any]:
         """Stage a pending action from the tool preview (the rules run before the customer is asked)."""
@@ -374,6 +375,7 @@ class ServiceMateAgent:
             return finish("That request has already been processed, so there is nothing more to confirm.", ["already_done"])
         # otherwise a bare yes/no may answer a clarifying question: continue to the model
 
+        # Task 3(a) - Execute a staged change only on acceptance; rejection discards it.
         if answer is not None and state.pending_action:
             self.logger.log_event("confirmation_resolved", session_id, account_id, member_id, {"accepted": answer == "yes"}, test_case_id)
             if answer == "no":
@@ -399,6 +401,7 @@ class ServiceMateAgent:
             return finish(f"Done. I removed the shared '{req['key']}' for the whole household ({res['removed']} item(s)) and cleaned it from saved chats.",
                           ["forget_shared_confirmed"])
 
+        # Task 6 / 4(d) - Save the scoped preference only when the member grants consent.
         if answer is not None and state.pending_memory_consent:
             mem_req = state.pending_memory_consent
             state.pending_memory_consent = None
@@ -449,6 +452,7 @@ class ServiceMateAgent:
         }, test_case_id)
 
         # 5. ReAct Loop (Think -> Act -> Observe -> Repeat) vs Linear Baseline
+        # Tasks 3(b,c) - Bound the ReAct loop to four steps; the linear baseline uses one.
         max_steps = 1 if self.mode == "linear_baseline" else 4
         scratchpad: List[str] = []
         trace: List[str] = []
@@ -529,6 +533,7 @@ class ServiceMateAgent:
                     break
                 if staged["kind"] == "refused":
                     res = staged["result"]
+                    # Task 3(b) - Feed slot refusal back into the loop so the model can seek an alternative.
                     if res["status"] == "SLOT_UNAVAILABLE" and step < max_steps - 1 and self.mode != "linear_baseline":
                         scratchpad.append(f"Tool '{tool}' refused: {res['message']} Choose another eligible slot using check_slots.")
                         continue  # let the model pick another slot
@@ -536,6 +541,7 @@ class ServiceMateAgent:
                     break
                 # missing details: fall through to the model's question
 
+            # Task 3(b) - Feed read-only tool observations into subsequent reasoning steps.
             # Execute read-only tools inside ReAct loop
             if decision.tool_to_call in {"check_slots", "get_pet_and_bookings"}:
                 merged_args = {**state.slots, **decision.tool_args.model_dump(exclude_none=True)}
@@ -562,6 +568,7 @@ class ServiceMateAgent:
         if not final_reply:
             final_reply = "I checked your request, but need a bit more detail to proceed. How would you like to continue?"
 
+        # Task 3(d) - Block unsupported success claims on the final response path.
         # No tool ran here, so a claimed change is false.
         if last_intent in {"book_grooming", "reschedule_grooming", "cancel_grooming", "confirm_action"} and not state.pending_action \
                 and SUCCESS_CLAIM_RX.search(final_reply):

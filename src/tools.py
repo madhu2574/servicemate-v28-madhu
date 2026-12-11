@@ -26,6 +26,7 @@ def date_problem(date_str: Optional[str], session_date: Optional[str]) -> Option
 
 
 # Task 6 Own Improvement: Automated Breed/Weight Grooming Duration & Coat Advisor
+# Task 6 - Own improvement: derive slot duration from size/service and suggest coat-specific add-ons.
 def recommend_grooming_requirements(size_category: str, coat_type: str, service_type: str) -> Dict[str, Any]:
     required_mins = 120 if (size_category == "Large" or service_type in {"Full Groom", "De-shedding"}) else 60
     if service_type == "Express Nail Trim" and size_category != "Large":
@@ -48,6 +49,7 @@ class GroomingTools:
         self.db_path = db_path
         self.simulate_db_error = simulate_db_error
 
+    # Task 3(a,d) - Dispatch supported tools and return explicit database errors instead of claiming success.
     def execute(
         self,
         tool_name: str,
@@ -86,6 +88,7 @@ class GroomingTools:
         except sqlite3.Error as exc:  # report storage errors, never hide them
             return {"status": "ERROR", "error_code": "DB_ERROR", "message": f"The scheduling database reported an error ({type(exc).__name__}). Nothing was changed."}
 
+    # Task 3(a) - Validate proposed changes without writing to the database before confirmation.
     def preview(
         self,
         tool_name: str,
@@ -118,6 +121,7 @@ class GroomingTools:
         taken = conn.execute("SELECT 1 FROM bookings WHERE slot_id = ? AND status = 'CONFIRMED'", (slot_id,)).fetchone()
         return bool(row) and row["is_booked"] == 0 and not taken
 
+    # Task 3(a) - Check booking inputs and business rules before a booking can proceed.
     def _prepare_book(self, conn, args, account_id, member_id, session_date) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
         pet_name, slot_id = args.get("pet_name", ""), args.get("slot_id", "")
         service_type = args.get("service_type", "Bath & Nail Trim")
@@ -149,6 +153,7 @@ class GroomingTools:
         normalized = {"pet_name": pet["name"], "slot_id": slot_id, "service_type": service_type, "addon_notes": addon}
         return None, {"pet": pet, "slot": slot, "advice": advice, "addon": addon, "summary": summary, "args": normalized}
 
+    # Tasks 3(a) and 6 - Restrict booking changes to the owning account and individual member.
     def _owned_booking(self, conn, booking_id, account_id, member_id):
         return conn.execute(
             """SELECT b.*, p.name AS pet_name, p.size_category, p.coat_type, s.slot_date, s.start_time, s.groomer_name
@@ -252,6 +257,7 @@ class GroomingTools:
             "available_slots": slots,
         }
 
+    # Task 6 - Pets are shared within the household; booking history is filtered by member.
     def get_pet_and_bookings(self, args: Dict[str, Any], account_id: str, member_id: str, **_: Any) -> Dict[str, Any]:
         """
         Variant V28 enforcement:
@@ -297,6 +303,7 @@ class GroomingTools:
         conn = get_connection(self.db_path)
         try:
             err, ctx = self._prepare_book(conn, args, account_id, member_id, session_date)
+            # Task 3(a) - Use an idempotency key to recognise replayed booking requests.
             # One key per confirmed request, so a repeated Yes cannot book twice.
             request_id = args.get("request_id") or session_id
             raw_idem = f"{account_id}:{member_id}:{args.get('pet_name', '').lower()}:{args.get('slot_id', '')}:{args.get('service_type', '')}:{request_id}"
